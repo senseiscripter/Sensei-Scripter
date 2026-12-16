@@ -11,6 +11,10 @@ on:
       - '.github/workflows/build-creatordesk-macos.yml'
   workflow_dispatch:
 
+concurrency:
+  group: ${{ github.workflow }}-main
+  cancel-in-progress: true
+
 permissions:
   contents: read
 

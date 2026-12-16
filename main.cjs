@@ -7,7 +7,7 @@ const aborters = new Map();
 const PROVIDERS = new Set(['openai', 'anthropic']);
 const DEFAULTS = {
   activeProvider: 'openai',
-  models: { openai: 'gpt-6.2-sol', anthropic: 'claude-sonnet-5' },
+  models: { openai: 'gpt-6.2-sol', anthropic: 'claude-sonnet-5-5' },
   websiteUrl: '', youtubeChannel: '', facebookPage: ''
 };
 function settingsPath() { return path.join(app.getPath('userData'), 'settings.json'); }

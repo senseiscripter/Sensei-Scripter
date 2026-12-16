@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:; connect-src https://api.openai.com https://api.anthropic.com;" />
+  <title>CreatorDesk</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-mark">✳</div><div><div class="brand-name">CreatorDesk</div><div class="brand-sub">YOUR CREATOR STUDIO</div></div></div>
+      <button class="new-chat" id="newChat"><span>＋</span> New chat</button>
+      <div class="side-label">WORKSPACE</div>
+      <button class="side-item active" data-mode="general"><span class="side-icon">◈</span> Assistant</button>
+      <button class="side-item" data-mode="youtube"><span class="side-icon yt">▶</span> YouTube studio</button>
+      <button class="side-item" data-mode="facebook"><span class="side-icon fb">f</span> Facebook studio</button>
+      <button class="side-item" data-mode="website"><span class="side-icon">⌘</span> Website studio</button>
+      <div class="side-label tools-label">TOOLS</div>
+      <button class="side-item" data-action="calendar"><span class="side-icon">▦</span> Content planner</button>
+      <button class="side-item" data-action="ideas"><span class="side-icon">✧</span> Idea generator</button>
+      <div class="sidebar-spacer"></div>
+      <div class="account-card"><div class="avatar">CD</div><div class="account-copy"><div class="account-name">Creator workspace</div><div class="account-status"><span class="status-dot"></span><span id="providerStatus">Set up AI provider</span></div></div><button class="more-btn" id="settingsBtn" title="Settings">⚙</button></div>
+    </aside>
+    <main class="main-area">
+      <header class="topbar"><div class="breadcrumb"><span class="crumb-muted">Workspace</span><span class="crumb-slash">/</span><strong id="currentSection">Assistant</strong></div><div class="top-actions"><span class="local-pill"><span class="local-dot"></span> LOCAL DESKTOP APP</span><button class="icon-button" id="topSettings" title="Settings">⚙</button></div></header>
+      <section class="chat-area" id="chatArea">
+        <div class="welcome" id="welcome">
+          <div class="welcome-symbol">✳</div><div class="eyebrow">YOUR CREATOR OPERATIONS ASSISTANT</div>
+          <h1>What are we<br /><span>creating today?</span></h1>
+          <p class="welcome-desc">Plan content, write better posts, grow your audience, and keep your website sharp — all from one private desktop workspace.</p>
+          <div class="quick-grid">
+            <button class="quick-card" data-prompt="Build me a complete YouTube video package for my next upload. Ask me for the niche or topic if needed."><span class="quick-icon yt-bg">▶</span><span class="quick-title">Plan a YouTube video</span><span class="quick-desc">Hook, title, script & SEO</span><span class="card-arrow">↗</span></button>
+            <button class="quick-card" data-prompt="Create a Facebook post for my business that gets attention and encourages genuine comments. Give me three tone options."><span class="quick-icon fb-bg">f</span><span class="quick-title">Write a Facebook post</span><span class="quick-desc">Posts, captions & replies</span><span class="card-arrow">↗</span></button>
+            <button class="quick-card" data-prompt="Review my website content and recommend the highest-impact improvements for clarity, SEO, trust, and conversions. Use the imported website content if available."><span class="quick-icon site-bg">⌘</span><span class="quick-title">Improve my website</span><span class="quick-desc">SEO, copy & conversion</span><span class="card-arrow">↗</span></button>
+            <button class="quick-card" data-prompt="Create a practical 30-day content calendar that coordinates my YouTube channel, Facebook page and website. Ask for my niche if it is not known."><span class="quick-icon plan-bg">▦</span><span class="quick-title">Build a content plan</span><span class="quick-desc">A month of consistent content</span><span class="card-arrow">↗</span></button>
+          </div>
+          <div class="setup-hint"><span class="hint-icon">⌁</span><span>First time here? <button id="setupLink">Connect your AI provider in Settings</button> to start chatting.</span></div>
+        </div>
+        <div id="messages" class="messages hidden"></div>
+      </section>
+      <footer class="composer-wrap">
+        <div class="composer" id="composer"><textarea id="promptInput" rows="1" placeholder="Message CreatorDesk…" aria-label="Message CreatorDesk"></textarea><div class="composer-bottom"><div class="composer-tools"><button class="tool-chip" id="contextChip" title="Website knowledge base">⌘ <span>Website context</span><i id="contextIndicator"></i></button><span class="composer-note">AI can make mistakes. Review before publishing.</span></div><button class="send-button" id="sendButton" title="Send message"><span>↑</span></button></div></div>
+        <div class="footer-note">CreatorDesk · Your content, your workflow, your voice</div>
+      </footer>
+    </main>
+  </div>
+  <div class="modal-backdrop hidden" id="settingsModal">
+    <div class="settings-modal">
+      <div class="modal-head"><div><div class="modal-kicker">PREFERENCES</div><h2>Settings</h2><p>Connect the AI model and add your creator destinations.</p></div><button class="close-btn" id="closeSettings">×</button></div>
+      <div class="settings-body">
+        <div class="settings-section"><div class="section-heading"><span class="section-symbol">✳</span><div><h3>AI provider</h3><p>Choose Claude or GPT. Each provider has its own API key and model.</p></div></div>
+          <label>Provider<select id="providerSelect"><option value="openai">OpenAI — GPT</option><option value="anthropic">Anthropic — Claude</option></select></label>
+          <label>Model name<input id="modelName" type="text" placeholder="gpt-6.2-sol" /></label>
+          <label>API key <input id="apiKey" type="password" placeholder="Paste the selected provider's API key" autocomplete="off" /></label>
+          <div class="secure-note"><span>♢</span><span>Each API key is encrypted using your operating system's secure credential storage and is sent only to its provider.</span></div>
+          <div class="form-actions"><button class="text-danger" id="clearKey">Remove selected provider key</button><span class="saved-key" id="keyStatus">No key saved</span></div>
+          <p class="help-text">GPT uses the OpenAI Responses API. Claude uses the Anthropic Messages API. API usage is billed by each provider.</p>
+        </div>
+        <div class="settings-section"><div class="section-heading"><span class="section-symbol">⌘</span><div><h3>Website knowledge</h3><p>Import the visible text of your website to ground content suggestions.</p></div></div>
+          <label>Website URL<input id="websiteUrl" type="url" placeholder="https://yourwebsite.com" /></label>
+          <div class="inline-actions"><button class="secondary-button" id="importSite">Import website content</button><span class="context-status" id="siteStatus">No website imported</span></div>
+          <p class="help-text">Imports one page as text into a local file on this computer. It does not crawl private pages or execute website scripts.</p>
+        </div>
+        <div class="settings-section"><div class="section-heading"><span class="section-symbol">◉</span><div><h3>Creator destinations</h3><p>Keep your channel and page details handy for tailored drafts.</p></div></div>
+          <label>YouTube channel URL or handle<input id="youtubeChannel" type="text" placeholder="https://youtube.com/@yourchannel" /></label>
+          <label>Facebook Page URL or name<input id="facebookPage" type="text" placeholder="Your Facebook Page" /></label>
+          <div class="integration-note"><strong>Publishing connections</strong><span>This starter can create platform-ready drafts. Direct account analytics and publishing are not enabled until you add approved Google/Meta OAuth app credentials and the required permissions.</span><div class="dev-links"><button data-url="https://console.cloud.google.com/">Google Cloud Console ↗</button><button data-url="https://developers.facebook.com/">Meta for Developers ↗</button></div></div>
+        </div>
+      </div>
+      <div class="modal-footer"><span class="save-feedback" id="saveFeedback"></span><button class="secondary-button" id="cancelSettings">Cancel</button><button class="primary-button" id="saveSettings">Save settings</button></div>
+    </div>
+  </div>
+  <div class="toast" id="toast"></div>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -4,7 +4,10 @@ on:
   push:
     branches: [main]
     paths:
-      - 'CreatorDesk-Mac-Build-Package.zip'
+      - 'package.json'
+      - 'main.cjs'
+      - 'preload.cjs'
+      - 'renderer/**'
       - '.github/workflows/build-creatordesk-macos.yml'
   workflow_dispatch:
 
@@ -25,22 +28,16 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Unpack CreatorDesk source
-        run: |
-          mkdir -p build-source
-          unzip -q CreatorDesk-Mac-Build-Package.zip -d build-source
       - name: Install dependencies
-        working-directory: build-source/creatordesk-desktop
         run: npm install --no-audit --no-fund
-      - name: Build macOS app and installer
-        working-directory: build-source/creatordesk-desktop
+      - name: Build app and installer
         run: npx electron-builder --mac dmg zip --universal
       - name: Upload macOS installer
         uses: actions/upload-artifact@v4
         with:
           name: CreatorDesk-macOS-universal
           path: |
-            build-source/creatordesk-desktop/release/*.dmg
-            build-source/creatordesk-desktop/release/*.zip
+            release/*.dmg
+            release/*.zip
           if-no-files-found: error
           retention-days: 14

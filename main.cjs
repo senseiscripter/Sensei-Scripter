@@ -211,3 +211,57 @@ ipcMain.handle('app:open-external', async (_event, rawUrl) => {
   await shell.openExternal(url.href); return true;
 });
 ipcMain.handle('app:info', () => ({ version: app.getVersion(), platform: process.platform, arch: process.arch }));
+
+
+function historyDir() { return path.join(app.getPath('userData'), 'conversations'); }
+function safeConversationId(value) {
+  const id = String(value || '');
+  if (!/^[a-f0-9-]{16,64}$/i.test(id)) throw new Error('Invalid conversation identifier.');
+  return id;
+}
+function listHistory() {
+  const dir = historyDir();
+  fs.mkdirSync(dir, { recursive: true });
+  return fs.readdirSync(dir).filter(name => /^[a-f0-9-]{16,64}\\.json$/i.test(name))
+    .map(name => { try { return JSON.parse(fs.readFileSync(path.join(dir, name), 'utf8')); } catch { return null; } })
+    .filter(Boolean).map(item => ({ id: item.id, title: item.title, updatedAt: item.updatedAt, count: item.messages?.length || 0 }))
+    .sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt))).slice(0, 100);
+}
+ipcMain.handle('history:list', () => listHistory());
+ipcMain.handle('history:get', (_event, rawId) => {
+  const id = safeConversationId(rawId);
+  const file = path.join(historyDir(), id + '.json');
+  try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { throw new Error('Conversation not found.'); }
+});
+ipcMain.handle('history:save', (_event, input) => {
+  const id = safeConversationId(input?.id);
+  if (!Array.isArray(input?.messages)) throw new Error('Conversation messages are required.');
+  const messages = input.messages.slice(-120).filter(item =>
+    item && ['user', 'assistant'].includes(item.role) && typeof item.content === 'string'
+  ).map(item => ({ role: item.role, content: item.content.slice(0, 100000) }));
+  const firstUser = messages.find(item => item.role === 'user')?.content || 'New conversation';
+  const title = String(input.title || firstUser.split(/\\r?\\n/)[0]).trim().slice(0, 80) || 'New conversation';
+  const saved = { id, title, messages, updatedAt: new Date().toISOString() };
+  const dir = historyDir(); fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, id + '.json'), JSON.stringify(saved, null, 2), { mode: 0o600 });
+  return { id, title, updatedAt: saved.updatedAt, count: messages.length };
+});
+ipcMain.handle('history:delete', (_event, rawId) => {
+  const id = safeConversationId(rawId);
+  try { fs.unlinkSync(path.join(historyDir(), id + '.json')); } catch { /* already absent */ }
+  return true;
+});
+ipcMain.handle('history:export', async (_event, input) => {
+  const id = safeConversationId(input?.id);
+  const file = path.join(historyDir(), id + '.json');
+  const data = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const result = await dialog.showSaveDialog(mainWindow, {
+    title: 'Export conversation',
+    defaultPath: (data.title || 'CreatorDesk conversation').replace(/[\\\\/:*?"<>|]/g, '-').slice(0, 60) + '.md',
+    filters: [{ name: 'Markdown', extensions: ['md'] }, { name: 'Text', extensions: ['txt'] }]
+  });
+  if (result.canceled || !result.filePath) return { canceled: true };
+  const body = '# ' + data.title + '\\n\\n' + data.messages.map(m => (m.role === 'user' ? '## You' : '## CreatorDesk') + '\\n\\n' + m.content).join('\\n\\n---\\n\\n');
+  fs.writeFileSync(result.filePath, body, { mode: 0o600 });
+  return { canceled: false, filePath: result.filePath };
+});

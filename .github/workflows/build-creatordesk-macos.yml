@@ -31,7 +31,7 @@ jobs:
       - name: Install dependencies
         run: npm install --no-audit --no-fund
       - name: Build app and installer
-        run: npx electron-builder --mac dmg zip --universal
+        run: npx electron-builder --mac dmg zip --universal --publish never
       - name: Upload macOS installer
         uses: actions/upload-artifact@v4
         with:

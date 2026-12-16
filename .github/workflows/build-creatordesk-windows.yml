@@ -32,6 +32,8 @@ jobs:
           node-version: '22'
       - name: Install dependencies
         run: npm install --no-audit --no-fund
+      - name: Validate JavaScript syntax
+        run: node --check main.cjs && node --check preload.cjs && node --check renderer/app.js
       - name: Build Windows installer and portable app
         run: npx electron-builder --win nsis portable --publish never
       - name: Upload Windows installers

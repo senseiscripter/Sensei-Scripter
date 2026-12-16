@@ -1,7 +1,7 @@
 const $ = (id) => document.getElementById(id);
 const state = { mode: 'general', messages: [], busy: false, requestId: null, clearKeyProvider: null, siteLoaded: false };
 const modeLabels = { general: 'Assistant', youtube: 'YouTube studio', facebook: 'Facebook studio', website: 'Website studio' };
-const modelDefaults = { openai: 'gpt-6.2-sol', anthropic: 'claude-sonnet-5' };
+const modelDefaults = { openai: 'gpt-6.2-sol', anthropic: 'claude-sonnet-5-5' };
 const providerNames = { openai: 'GPT', anthropic: 'Claude' };
 const modePrompts = {
   general: 'You are CreatorDesk, my practical content and creator business assistant.',

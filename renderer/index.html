@@ -20,11 +20,13 @@
       <div class="side-label tools-label">TOOLS</div>
       <button class="side-item" data-action="calendar"><span class="side-icon">▦</span> Content planner</button>
       <button class="side-item" data-action="ideas"><span class="side-icon">✧</span> Idea generator</button>
+      <div class="side-label history-label">RECENT CHATS</div>
+      <div id="chatHistory" class="chat-history"><div class="history-empty">Your saved chats appear here.</div></div>
       <div class="sidebar-spacer"></div>
       <div class="account-card"><div class="avatar">CD</div><div class="account-copy"><div class="account-name">Creator workspace</div><div class="account-status"><span class="status-dot"></span><span id="providerStatus">Set up AI provider</span></div></div><button class="more-btn" id="settingsBtn" title="Settings">⚙</button></div>
     </aside>
     <main class="main-area">
-      <header class="topbar"><div class="breadcrumb"><span class="crumb-muted">Workspace</span><span class="crumb-slash">/</span><strong id="currentSection">Assistant</strong></div><div class="top-actions"><span class="local-pill"><span class="local-dot"></span> LOCAL DESKTOP APP</span><button class="icon-button" id="topSettings" title="Settings">⚙</button></div></header>
+      <header class="topbar"><div class="breadcrumb"><span class="crumb-muted">Workspace</span><span class="crumb-slash">/</span><strong id="currentSection">Assistant</strong></div><div class="top-actions"><span class="local-pill"><span class="local-dot"></span> LOCAL DESKTOP APP</span><button class="icon-button" id="exportChat" title="Export current chat" disabled>⇩</button><button class="icon-button" id="topSettings" title="Settings">⚙</button></div></header>
       <section class="chat-area" id="chatArea">
         <div class="welcome" id="welcome">
           <div class="welcome-symbol">✳</div><div class="eyebrow">YOUR CREATOR OPERATIONS ASSISTANT</div>

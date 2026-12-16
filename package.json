@@ -1,0 +1,39 @@
+{
+  "name": "creatordesk-desktop",
+  "version": "1.2.1",
+  "description": "A dark desktop AI workspace with Claude and GPT provider support.",
+  "main": "main.cjs",
+  "author": "CreatorDesk",
+  "license": "UNLICENSED",
+  "engines": {"node": ">=22.0.0"},
+  "scripts": {
+    "start": "electron .",
+    "dist:mac": "electron-builder --mac dmg zip",
+    "dist:win": "electron-builder --win nsis portable",
+    "dist:all": "electron-builder --mac dmg zip --win nsis portable"
+  },
+  "devDependencies": {"electron": "45.7.0", "electron-builder": "^26.0.12"},
+  "build": {
+    "appId": "studio.creatordesk.desktop",
+    "productName": "CreatorDesk",
+    "asar": true,
+    "directories": {"output": "release"},
+    "files": ["main.cjs", "preload.cjs", "renderer/**/*", "package.json"],
+    "mac": {
+      "category": "public.app-category.productivity",
+      "minimumSystemVersion": "13.0",
+      "target": ["dmg", "zip"],
+      "artifactName": "CreatorDesk-${version}-mac-${arch}.${ext}"
+    },
+    "win": {
+      "target": ["nsis", "portable"],
+      "artifactName": "CreatorDesk-${version}-win-${arch}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
+  }
+}

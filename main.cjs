@@ -222,7 +222,7 @@ function safeConversationId(value) {
 function listHistory() {
   const dir = historyDir();
   fs.mkdirSync(dir, { recursive: true });
-  return fs.readdirSync(dir).filter(name => /^[a-f0-9-]{16,64}\\.json$/i.test(name))
+  return fs.readdirSync(dir).filter(name => /^[a-f0-9-]{16,64}\.json$/i.test(name))
     .map(name => { try { return JSON.parse(fs.readFileSync(path.join(dir, name), 'utf8')); } catch { return null; } })
     .filter(Boolean).map(item => ({ id: item.id, title: item.title, updatedAt: item.updatedAt, count: item.messages?.length || 0 }))
     .sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt))).slice(0, 100);
@@ -240,7 +240,7 @@ ipcMain.handle('history:save', (_event, input) => {
     item && ['user', 'assistant'].includes(item.role) && typeof item.content === 'string'
   ).map(item => ({ role: item.role, content: item.content.slice(0, 100000) }));
   const firstUser = messages.find(item => item.role === 'user')?.content || 'New conversation';
-  const title = String(input.title || firstUser.split(/\\r?\\n/)[0]).trim().slice(0, 80) || 'New conversation';
+  const title = String(input.title || firstUser.split(/\r?\n/)[0]).trim().slice(0, 80) || 'New conversation';
   const saved = { id, title, messages, updatedAt: new Date().toISOString() };
   const dir = historyDir(); fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, id + '.json'), JSON.stringify(saved, null, 2), { mode: 0o600 });
@@ -261,7 +261,7 @@ ipcMain.handle('history:export', async (_event, input) => {
     filters: [{ name: 'Markdown', extensions: ['md'] }, { name: 'Text', extensions: ['txt'] }]
   });
   if (result.canceled || !result.filePath) return { canceled: true };
-  const body = '# ' + data.title + '\\n\\n' + data.messages.map(m => (m.role === 'user' ? '## You' : '## CreatorDesk') + '\\n\\n' + m.content).join('\\n\\n---\\n\\n');
+  const body = '# ' + data.title + '\n\n' + data.messages.map(m => (m.role === 'user' ? '## You' : '## CreatorDesk') + '\n\n' + m.content).join('\n\n---\n\n');
   fs.writeFileSync(result.filePath, body, { mode: 0o600 });
   return { canceled: false, filePath: result.filePath };
 });

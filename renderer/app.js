@@ -1,5 +1,5 @@
 const $ = (id) => document.getElementById(id);
-const state = { mode: 'general', messages: [], busy: false, requestId: null, clearKeyProvider: null, siteLoaded: false };
+const state = { mode: 'general', messages: [], busy: false, requestId: null, clearKeyProvider: null, siteLoaded: false, currentConversationId: null };
 const modeLabels = { general: 'Assistant', youtube: 'YouTube studio', facebook: 'Facebook studio', website: 'Website studio' };
 const modelDefaults = { openai: 'gpt-6.2-sol', anthropic: 'claude-sonnet-5-5' };
 const providerNames = { openai: 'GPT', anthropic: 'Claude' };
@@ -23,6 +23,7 @@ function addMessage(role, text) {
   state.messages.push(message); renderMessages(); return message;
 }
 function renderMessages() {
+  $('exportChat').disabled = state.messages.length === 0;
   showMessages(); const root = $('messages'); root.innerHTML = '';
   state.messages.forEach((m) => {
     const item = document.createElement('div'); item.className = `message ${m.role === 'user' ? 'user' : 'assistant'}`;
@@ -48,18 +49,19 @@ function buildPrompt(text) { return `[Workspace: ${modeLabels[state.mode]}]\n${m
 function sendMessage(prefill) {
   if (state.busy) return;
   const input = $('promptInput'); const raw = (prefill ?? input.value).trim(); if (!raw) return;
+  if (!state.currentConversationId) state.currentConversationId = crypto.randomUUID();
   input.value = ''; resizeInput(); addMessage('user', raw);
   const assistant = { role: 'assistant', content: '' }; state.messages.push(assistant);
-  state.busy = true; state.requestId = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  state.busy = true; saveCurrentConversation().then(refreshHistory).catch(() => {}); state.requestId = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
   $('sendButton').innerHTML = '<span>■</span>'; renderMessages();
   const messages = state.messages.slice(0, -1).map((m, i) => ({ role: m.role, content: m.role === 'user' && i === state.messages.length - 2 ? buildPrompt(m.content) : m.content }));
   window.creatorDesk.sendChat({ requestId: state.requestId, messages });
 }
-function finishChat() { state.busy = false; state.requestId = null; $('sendButton').innerHTML = '<span>↑</span>'; renderMessages(); }
+function finishChat() { state.busy = false; state.requestId = null; $('sendButton').innerHTML = '<span>↑</span>'; renderMessages(); saveCurrentConversation().then(refreshHistory).catch(() => {}); }
 window.creatorDesk.onChatChunk(({ requestId, chunk }) => { if (requestId !== state.requestId) return; const last = state.messages[state.messages.length - 1]; if (last?.role === 'assistant') last.content += chunk; renderMessages(); });
 window.creatorDesk.onChatDone(({ requestId }) => { if (requestId !== state.requestId) return; finishChat(); });
 window.creatorDesk.onChatError(({ requestId, error }) => { if (requestId !== state.requestId) return; const last = state.messages[state.messages.length - 1]; if (last?.role === 'assistant' && !last.content) last.content = `⚠ ${error}`; else if (last?.role === 'assistant') last.content += `\n\n⚠ ${error}`; finishChat(); });
-function newChat() { if (state.busy && state.requestId) window.creatorDesk.abortChat(state.requestId); state.messages = []; state.busy = false; state.requestId = null; $('sendButton').innerHTML = '<span>↑</span>'; showWelcome(); }
+function newChat() { if (state.busy && state.requestId) window.creatorDesk.abortChat(state.requestId); state.messages = []; state.busy = false; state.requestId = null; state.currentConversationId = null; $('sendButton').innerHTML = '<span>↑</span>'; showWelcome(); refreshHistory(); }
 async function refreshStatuses() {
   const s = await window.creatorDesk.getSettings();
   const provider = s.activeProvider || 'openai';
@@ -96,7 +98,7 @@ async function saveSettings() {
     $('settingsModal').classList.add('hidden'); await refreshStatuses(); showToast(saved.apiKeySet ? `${providerNames[provider]} settings saved securely` : 'Settings saved');
   } catch (err) { $('saveFeedback').textContent = err.message || 'Could not save settings'; }
 }
-$('newChat').addEventListener('click', newChat); $('settingsBtn').addEventListener('click', openSettings); $('topSettings').addEventListener('click', openSettings); $('setupLink').addEventListener('click', openSettings); $('closeSettings').addEventListener('click', () => $('settingsModal').classList.add('hidden')); $('cancelSettings').addEventListener('click', () => $('settingsModal').classList.add('hidden')); $('saveSettings').addEventListener('click', saveSettings);
+$('newChat').addEventListener('click', newChat); $('exportChat').addEventListener('click', exportCurrentConversation); $('settingsBtn').addEventListener('click', openSettings); $('topSettings').addEventListener('click', openSettings); $('setupLink').addEventListener('click', openSettings); $('closeSettings').addEventListener('click', () => $('settingsModal').classList.add('hidden')); $('cancelSettings').addEventListener('click', () => $('settingsModal').classList.add('hidden')); $('saveSettings').addEventListener('click', saveSettings);
 $('providerSelect').addEventListener('change', () => {
   const next = $('providerSelect').value;
   $('modelName').value = window.creatorDeskSettings?.models?.[next] || modelDefaults[next];
@@ -117,4 +119,45 @@ document.querySelectorAll('.side-item[data-action]').forEach(el => el.addEventLi
 document.querySelectorAll('.quick-card').forEach(el => el.addEventListener('click', () => sendMessage(el.dataset.prompt)));
 document.querySelectorAll('[data-url]').forEach(el => el.addEventListener('click', () => window.creatorDesk.openExternal(el.dataset.url)));
 $('contextChip').addEventListener('click', () => { openSettings(); });
-refreshStatuses().catch((err) => showToast(`Could not read settings: ${err.message || err}`));
+refreshHistory(); refreshStatuses().catch((err) => showToast(`Could not read settings: ${err.message || err}`));
+
+
+async function saveCurrentConversation() {
+  if (!state.currentConversationId || !state.messages.some(m => m.role === 'user')) return;
+  return window.creatorDesk.saveHistory({ id: state.currentConversationId, messages: state.messages });
+}
+async function refreshHistory() {
+  const root = $('chatHistory'); if (!root) return;
+  try {
+    const items = await window.creatorDesk.listHistory(); root.innerHTML = '';
+    if (!items.length) { root.innerHTML = '<div class="history-empty">Your saved chats appear here.</div>'; return; }
+    items.forEach(item => {
+      const row = document.createElement('div'); row.className = 'history-row';
+      const open = document.createElement('button'); open.className = 'history-item';
+      open.textContent = item.title || 'New conversation'; open.title = item.title || 'New conversation';
+      open.classList.toggle('selected', item.id === state.currentConversationId);
+      open.addEventListener('click', () => loadSavedConversation(item.id));
+      const remove = document.createElement('button'); remove.className = 'history-delete'; remove.textContent = '×'; remove.title = 'Delete conversation';
+      remove.addEventListener('click', async e => { e.stopPropagation(); if (!confirm('Delete this saved conversation?')) return; await window.creatorDesk.deleteHistory(item.id); if (state.currentConversationId === item.id) { state.currentConversationId = null; state.messages = []; showWelcome(); } refreshHistory(); });
+      row.append(open, remove); root.append(row);
+    });
+  } catch { root.innerHTML = '<div class="history-empty">Chat history is unavailable.</div>'; }
+}
+async function loadSavedConversation(id) {
+  try {
+    if (state.busy && state.requestId) window.creatorDesk.abortChat(state.requestId);
+    const data = await window.creatorDesk.getHistory(id);
+    state.currentConversationId = data.id;
+    state.messages = Array.isArray(data.messages) ? data.messages : [];
+    state.busy = false; state.requestId = null; $('sendButton').innerHTML = '<span>↑</span>';
+    setMode('general'); renderMessages(); refreshHistory();
+  } catch (err) { showToast(err.message || 'Could not open conversation'); }
+}
+async function exportCurrentConversation() {
+  if (!state.currentConversationId) { showToast('Send a message before exporting'); return; }
+  try {
+    await saveCurrentConversation();
+    const result = await window.creatorDesk.exportHistory(state.currentConversationId);
+    if (!result.canceled) showToast('Conversation exported');
+  } catch (err) { showToast(err.message || 'Export failed'); }
+}
